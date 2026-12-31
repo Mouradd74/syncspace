@@ -106,3 +106,45 @@ test("automatically reconnects and sends an edit made after the socket dropped",
   connectDocument(url, reader);
   await waitFor(() => reader.text.toString() === "offline edit");
 });
+
+test("a saved room restores its document after restarting the server", async (t) => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { RoomStorage } = await import("../src/storage.js");
+  const directory = await mkdtemp(join(tmpdir(), "syncspace-"));
+  const storage = new RoomStorage(directory);
+  const servers: ReturnType<typeof serveDocument>[] = [];
+  t.after(async () => {
+    for (const server of servers) {
+      for (const socket of server.clients) socket.terminate();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  async function start(): Promise<string> {
+    const server = serveDocument(0, storage);
+    servers.push(server);
+    await once(server, "listening");
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    return "ws://127.0.0.1:" + address.port + "/rooms/notes";
+  }
+
+  const url = await start();
+  const writer = new DocumentReplica();
+  writer.text.insert(0, "saved room");
+  const reader = new DocumentReplica();
+  connectDocument(url, writer);
+  connectDocument(url, reader);
+  await waitFor(() => reader.text.toString() === "saved room");
+
+  const first = servers.shift()!;
+  for (const socket of first.clients) socket.terminate();
+  await new Promise<void>((resolve) => first.close(() => resolve()));
+
+  const restored = new DocumentReplica();
+  connectDocument(await start(), restored);
+  await waitFor(() => restored.text.toString() === "saved room");
+});

@@ -1,6 +1,12 @@
 import { serveDocument } from "./sync.js";
 
-const server = serveDocument();
+import { RoomStorage } from "./storage.js";
+
+const dataDirectory = process.env.SYNCSPACE_DATA_DIR;
+const server = serveDocument(
+  8080,
+  dataDirectory ? new RoomStorage(dataDirectory) : undefined,
+);
 server.on("listening", () => {
   console.log("SyncSpace is listening on ws://127.0.0.1:8080");
 });

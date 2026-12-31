@@ -28,11 +28,17 @@ node --import tsx --test tests/sync.test.ts
 
 Clients sharing an address such as `ws://127.0.0.1:8080/rooms/notes` share a document. Room names use 1–40 lowercase ASCII letters, digits or hyphens. The root address still opens the original default document.
 
-The server keeps up to 32 rooms in memory and retains them after all clients leave so they can reconnect later. Restarting the server clears all rooms. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins for this Node-client milestone. Access is open to local processes.
+The server holds up to 32 active rooms per process. By default, restarting clears them. To save each room locally, dedicate a directory to a single SyncSpace server.
+
+```sh
+SYNCSPACE_DATA_DIR=var/rooms npm start
+```
+
+A saved update is written to a temporary file and then renamed over the room snapshot before broadcasting. Reopening the same room after a graceful restart restores its text. This storage mode is intended for small, local documents. It writes the full encoded document per update and does not provide power-loss durability. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins for this Node-client milestone. Access is open to local processes.
 
 ## Next milestone
 
-Add a browser editor and connection status. Presence and durable storage are later milestones.
+Add a browser editor and connection status. Presence and multi-server deployment are later milestones.
 
 GitHub Actions runs the type, formatting and test checks on Node 24 for pushes and pull requests. The WebSocket tests use a temporary loopback port and require no external service.
 

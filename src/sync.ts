@@ -1,4 +1,5 @@
 import WebSocket, { WebSocketServer } from "ws";
+import type { RoomStorage } from "./storage.js";
 import { DocumentReplica } from "./document.js";
 
 const maxPayload = 1024 * 1024;
@@ -34,7 +35,10 @@ function roomName(path: string | undefined): string | undefined {
 }
 
 /** Serve named in-memory documents on the local machine. */
-export function serveDocument(port = 8080): WebSocketServer {
+export function serveDocument(
+  port = 8080,
+  storage?: RoomStorage,
+): WebSocketServer {
   const rooms = new Map<string, Room>();
   const server = new WebSocketServer({
     host: "127.0.0.1",
@@ -54,19 +58,45 @@ export function serveDocument(port = 8080): WebSocketServer {
         return;
       }
       room = { document: new DocumentReplica(), peers: new Set() };
+      try {
+        const snapshot = storage?.load(name);
+        if (snapshot) room.document.receive(snapshot);
+      } catch {
+        socket.close(1011, "Could not load the document");
+        return;
+      }
       rooms.set(name, room);
     }
 
-    const { document, peers } = room;
+    const activeRoom = room;
+    const { peers } = activeRoom;
     peers.add(socket);
     socket.once("close", () => peers.delete(socket));
     receiveUpdates(socket, (update) => {
-      document.receive(update);
+      if (storage) {
+        const next = new DocumentReplica();
+        next.receive(activeRoom.document.changesSince());
+        next.receive(update);
+        const snapshot = next.changesSince();
+        if (snapshot.byteLength > maxPayload) {
+          socket.close(1009, "Document too large");
+          return;
+        }
+        try {
+          storage.save(name, snapshot);
+        } catch {
+          socket.close(1011, "Could not save the document");
+          return;
+        }
+        activeRoom.document = next;
+      } else {
+        activeRoom.document.receive(update);
+      }
       for (const peer of peers) {
         if (peer !== socket) send(peer, update);
       }
     });
-    send(socket, document.changesSince());
+    send(socket, activeRoom.document.changesSince());
   });
   return server;
 }
