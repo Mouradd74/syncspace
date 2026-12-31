@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import WebSocket from "ws";
 import { keepConnected } from "../src/reconnect.js";
 import { DocumentReplica } from "../src/document.js";
 import { connectDocument, serveDocument } from "../src/sync.js";
@@ -147,4 +148,20 @@ test("a saved room restores its document after restarting the server", async (t)
   const restored = new DocumentReplica();
   connectDocument(await start(), restored);
   await waitFor(() => restored.text.toString() === "saved room");
+});
+
+test("drops a socket that stops acknowledging server heartbeats", async (t) => {
+  const server = serveDocument(0, undefined, 20);
+  t.after(async () => {
+    for (const socket of server.clients) socket.terminate();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const socket = new WebSocket("ws://127.0.0.1:" + address.port, {
+    autoPong: false,
+  });
+  await waitFor(() => socket.readyState === WebSocket.CLOSED);
+  await waitFor(() => server.clients.size === 0);
 });

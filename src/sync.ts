@@ -38,6 +38,7 @@ function roomName(path: string | undefined): string | undefined {
 export function serveDocument(
   port = 8080,
   storage?: RoomStorage,
+  heartbeatMs = 30_000,
 ): WebSocketServer {
   const rooms = new Map<string, Room>();
   const server = new WebSocketServer({
@@ -49,7 +50,23 @@ export function serveDocument(
       req.headers.origin === undefined && roomName(req.url) !== undefined,
   });
 
+  const awaitingPong = new Set<WebSocket>();
+  const heartbeat = setInterval(() => {
+    for (const socket of server.clients) {
+      if (socket.readyState !== WebSocket.OPEN) continue;
+      if (awaitingPong.has(socket)) {
+        socket.terminate();
+      } else {
+        awaitingPong.add(socket);
+        socket.ping();
+      }
+    }
+  }, heartbeatMs);
+  heartbeat.unref();
+  server.once("close", () => clearInterval(heartbeat));
   server.on("connection", (socket, request) => {
+    socket.on("pong", () => awaitingPong.delete(socket));
+    socket.once("close", () => awaitingPong.delete(socket));
     const name = roomName(request.url)!;
     let room = rooms.get(name);
     if (!room) {

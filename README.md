@@ -49,3 +49,5 @@ Start the server with `npm start`. In two other terminals run `npm run client --
 After an unexpected disconnect, the terminal client retries up to five times with increasing delays and keeps edits in memory. When it reconnects it sends those edits with the same Yjs replica. Use /quit to stop the retries.
 
 Set `SYNCSPACE_PORT` to run the server on a different loopback port. Port 0 asks the operating system to pick a free port and the server prints the address. Ctrl+C closes the listener and asks connected clients to disconnect.
+
+The server pings open connections every 30 seconds. If a client misses a reply by the next check, the server removes the stale socket so it stops receiving room updates.
