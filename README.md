@@ -47,3 +47,5 @@ GitHub Actions runs the type, formatting and test checks on Node 24 for pushes a
 Start the server with `npm start`. In two other terminals run `npm run client -- ws://127.0.0.1:8080/rooms/notes`. Once both show **Connected**, type a line and press Enter. Both terminals print the updated shared text. Enter `/quit` to leave.
 
 After an unexpected disconnect, the terminal client retries up to five times with increasing delays and keeps edits in memory. When it reconnects it sends those edits with the same Yjs replica. Use /quit to stop the retries.
+
+Set `SYNCSPACE_PORT` to run the server on a different loopback port. Port 0 asks the operating system to pick a free port and the server prints the address. Ctrl+C closes the listener and asks connected clients to disconnect.
