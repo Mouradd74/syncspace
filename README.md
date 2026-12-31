@@ -51,3 +51,12 @@ After an unexpected disconnect, the terminal client retries up to five times wit
 Set `SYNCSPACE_PORT` to run the server on a different loopback port. Port 0 asks the operating system to pick a free port and the server prints the address. Ctrl+C closes the listener and asks connected clients to disconnect.
 
 The server pings open connections every 30 seconds. If a client misses a reply by the next check, the server removes the stale socket so it stops receiving room updates.
+
+## Run the server in Docker
+
+```sh
+docker build -t syncspace-local .
+docker run --rm -p 127.0.0.1:8080:8080 syncspace-local
+```
+
+The container listens on its own network interface and the published port is bound to the host loopback address. It runs the compiled JavaScript as a non-root user. Start terminal clients on the host as usual. This example keeps rooms in memory.

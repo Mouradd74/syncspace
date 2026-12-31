@@ -151,7 +151,7 @@ test("a saved room restores its document after restarting the server", async (t)
 });
 
 test("drops a socket that stops acknowledging server heartbeats", async (t) => {
-  const server = serveDocument(0, undefined, 20);
+  const server = serveDocument(0, undefined, { heartbeatMs: 20 });
   t.after(async () => {
     for (const socket of server.clients) socket.terminate();
     await new Promise<void>((resolve) => server.close(() => resolve()));

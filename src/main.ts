@@ -13,11 +13,14 @@ const dataDirectory = process.env.SYNCSPACE_DATA_DIR;
 const server = serveDocument(
   port,
   dataDirectory ? new RoomStorage(dataDirectory) : undefined,
+  { host: process.env.SYNCSPACE_HOST },
 );
 server.on("listening", () => {
   const address = server.address();
   if (address && typeof address !== "string") {
-    console.log("SyncSpace is listening on ws://127.0.0.1:" + address.port);
+    console.log(
+      "SyncSpace is listening on ws://" + address.address + ":" + address.port,
+    );
   }
 });
 server.on("error", (error) => {

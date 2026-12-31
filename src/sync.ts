@@ -38,11 +38,11 @@ function roomName(path: string | undefined): string | undefined {
 export function serveDocument(
   port = 8080,
   storage?: RoomStorage,
-  heartbeatMs = 30_000,
+  { host = "127.0.0.1", heartbeatMs = 30_000 } = {},
 ): WebSocketServer {
   const rooms = new Map<string, Room>();
   const server = new WebSocketServer({
-    host: "127.0.0.1",
+    host,
     port,
     maxPayload,
     // This milestone uses Node clients. A browser page cannot join the local server.
