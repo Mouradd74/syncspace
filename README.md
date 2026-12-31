@@ -35,3 +35,9 @@ The server keeps up to 32 rooms in memory and retains them after all clients lea
 Add a browser editor and connection status. Presence, durable storage and automatic reconnection are later milestones.
 
 GitHub Actions runs the type, formatting and test checks on Node 24 for pushes and pull requests. The WebSocket tests use a temporary loopback port and require no external service.
+
+## Try it from two terminals
+
+Start the server with `npm start`. In two other terminals run `npm run client -- ws://127.0.0.1:8080/rooms/notes`. Once both show **Connected**, type a line and press Enter. Both terminals print the updated shared text. Enter `/quit` to leave.
+
+This client appends lines to the shared document and exits when its connection closes. The underlying transport tests exercise reconnecting with an existing replica.

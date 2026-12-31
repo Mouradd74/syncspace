@@ -9,7 +9,8 @@
   "scripts": {
     "check": "tsc --noEmit && prettier --check src tests",
     "test": "node --import tsx --test tests/*.test.ts",
-    "start": "node --import tsx src/main.ts"
+    "start": "node --import tsx src/main.ts",
+    "client": "node --import tsx src/client.ts"
   },
   "dependencies": {
     "ws": "^8.23.4",
