@@ -21,12 +21,14 @@ node --import tsx --test tests/sync.test.ts
 ## How it works
 
 - [DocumentReplica](src/document.ts) wraps Yjs text. State vectors let peers encode just the changes another replica is missing. Local-edit listeners let a transport forward changes without echoing received updates.
-- The [WebSocket transport](src/sync.ts) keeps one replica on the server and sends binary Yjs updates to connected peers. On connection, the client and server exchange their full encoded state. This keeps the first protocol simple and lets an existing client upload edits made while offline. The caller reconnects using the same replica.
+- The [WebSocket transport](src/sync.ts) keeps one replica per room on the server and sends binary Yjs updates to connected peers. On connection, the client and server exchange their full encoded state. This keeps the first protocol simple and lets an existing client upload edits made while offline. The caller reconnects using the same replica.
 - The [replica tests](tests/document.test.ts) check offline convergence, duplicate delivery and listener cleanup. The network test verifies the reconnect path over real sockets.
 
 ## Current limits
 
-The local server supports one document and keeps it in memory. Restarting the server clears its copy. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins for this Node-client milestone. Access is open to local processes.
+Clients sharing an address such as `ws://127.0.0.1:8080/rooms/notes` share a document. Room names use 1–40 lowercase ASCII letters, digits or hyphens. The root address still opens the original default document.
+
+The server keeps up to 32 rooms in memory and retains them after all clients leave so they can reconnect later. Restarting the server clears all rooms. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins for this Node-client milestone. Access is open to local processes.
 
 ## Next milestone
 

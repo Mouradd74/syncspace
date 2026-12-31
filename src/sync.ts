@@ -26,22 +26,43 @@ function receiveUpdates(
   socket.on("error", () => socket.terminate());
 }
 
-/** Serve one in-memory document on the local machine. */
+type Room = { document: DocumentReplica; peers: Set<WebSocket> };
+
+function roomName(path: string | undefined): string | undefined {
+  if (path === "/") return "/";
+  return path?.match(/^\/rooms\/([a-z0-9-]{1,40})$/)?.[1];
+}
+
+/** Serve named in-memory documents on the local machine. */
 export function serveDocument(port = 8080): WebSocketServer {
-  const document = new DocumentReplica();
+  const rooms = new Map<string, Room>();
   const server = new WebSocketServer({
     host: "127.0.0.1",
     port,
     maxPayload,
     // This milestone uses Node clients. A browser page cannot join the local server.
     verifyClient: ({ req }: { req: import("node:http").IncomingMessage }) =>
-      req.headers.origin === undefined,
+      req.headers.origin === undefined && roomName(req.url) !== undefined,
   });
 
-  server.on("connection", (socket) => {
+  server.on("connection", (socket, request) => {
+    const name = roomName(request.url)!;
+    let room = rooms.get(name);
+    if (!room) {
+      if (rooms.size >= 32) {
+        socket.close(1008, "Room limit reached");
+        return;
+      }
+      room = { document: new DocumentReplica(), peers: new Set() };
+      rooms.set(name, room);
+    }
+
+    const { document, peers } = room;
+    peers.add(socket);
+    socket.once("close", () => peers.delete(socket));
     receiveUpdates(socket, (update) => {
       document.receive(update);
-      for (const peer of server.clients) {
+      for (const peer of peers) {
         if (peer !== socket) send(peer, update);
       }
     });

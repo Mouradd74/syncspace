@@ -13,7 +13,7 @@ async function waitFor(check: () => boolean): Promise<void> {
   }
 }
 
-test("clients share edits and merge changes made during a disconnect", async (t) => {
+async function testServer(t: import("node:test").TestContext): Promise<string> {
   const server = serveDocument(0);
   t.after(async () => {
     for (const socket of server.clients) socket.terminate();
@@ -24,7 +24,11 @@ test("clients share edits and merge changes made during a disconnect", async (t)
   await once(server, "listening");
   const address = server.address();
   assert.ok(address && typeof address !== "string");
-  const url = "ws://127.0.0.1:" + address.port;
+  return "ws://127.0.0.1:" + address.port;
+}
+
+test("clients share edits and merge changes made during a disconnect", async (t) => {
+  const url = await testServer(t);
 
   const alice = new DocumentReplica();
   alice.text.insert(0, "Agenda\n");
@@ -50,4 +54,24 @@ test("clients share edits and merge changes made during a disconnect", async (t)
       merged.test(alice.text.toString()) &&
       alice.text.toString() === bob.text.toString(),
   );
+});
+
+test("named rooms keep documents and updates separate", async (t) => {
+  const url = await testServer(t);
+  const notes = new DocumentReplica();
+  const draft = new DocumentReplica();
+  notes.text.insert(0, "notes");
+  draft.text.insert(0, "draft");
+  const a = connectDocument(url + "/rooms/notes", notes);
+  const b = connectDocument(url + "/rooms/draft", draft);
+  await Promise.all([once(a, "open"), once(b, "open")]);
+
+  const reader = new DocumentReplica();
+  connectDocument(url + "/rooms/notes", reader);
+  await waitFor(() => reader.text.toString() === "notes");
+
+  draft.text.insert(5, " update");
+  notes.text.insert(5, " update");
+  await waitFor(() => reader.text.toString() === "notes update");
+  assert.equal(draft.text.toString(), "draft update");
 });
