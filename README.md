@@ -33,3 +33,5 @@ The server keeps up to 32 rooms in memory and retains them after all clients lea
 ## Next milestone
 
 Add a browser editor and connection status. Presence, durable storage and automatic reconnection are later milestones.
+
+GitHub Actions runs the type, formatting and test checks on Node 24 for pushes and pull requests. The WebSocket tests use a temporary loopback port and require no external service.
