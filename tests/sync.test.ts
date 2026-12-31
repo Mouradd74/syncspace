@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { keepConnected } from "../src/reconnect.js";
 import { DocumentReplica } from "../src/document.js";
 import { connectDocument, serveDocument } from "../src/sync.js";
 
@@ -74,4 +75,34 @@ test("named rooms keep documents and updates separate", async (t) => {
   notes.text.insert(5, " update");
   await waitFor(() => reader.text.toString() === "notes update");
   assert.equal(draft.text.toString(), "draft update");
+});
+
+test("automatically reconnects and sends an edit made after the socket dropped", async (t) => {
+  const server = serveDocument(0);
+  t.after(
+    () =>
+      new Promise<void>((resolve) => {
+        for (const socket of server.clients) socket.terminate();
+        server.close(() => resolve());
+      }),
+  );
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const url = "ws://127.0.0.1:" + address.port;
+
+  const editor = new DocumentReplica();
+  let connected = 0;
+  const stop = keepConnected(url, editor, (status) => {
+    if (status === "connected") connected++;
+    if (status === "retrying") editor.text.insert(0, "offline edit");
+  });
+  t.after(stop);
+  await waitFor(() => connected === 1);
+  for (const socket of server.clients) socket.terminate();
+  await waitFor(() => connected === 2);
+
+  const reader = new DocumentReplica();
+  connectDocument(url, reader);
+  await waitFor(() => reader.text.toString() === "offline edit");
 });

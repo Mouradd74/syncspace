@@ -32,7 +32,7 @@ The server keeps up to 32 rooms in memory and retains them after all clients lea
 
 ## Next milestone
 
-Add a browser editor and connection status. Presence, durable storage and automatic reconnection are later milestones.
+Add a browser editor and connection status. Presence and durable storage are later milestones.
 
 GitHub Actions runs the type, formatting and test checks on Node 24 for pushes and pull requests. The WebSocket tests use a temporary loopback port and require no external service.
 
@@ -40,4 +40,4 @@ GitHub Actions runs the type, formatting and test checks on Node 24 for pushes a
 
 Start the server with `npm start`. In two other terminals run `npm run client -- ws://127.0.0.1:8080/rooms/notes`. Once both show **Connected**, type a line and press Enter. Both terminals print the updated shared text. Enter `/quit` to leave.
 
-This client appends lines to the shared document and exits when its connection closes. The underlying transport tests exercise reconnecting with an existing replica.
+After an unexpected disconnect, the terminal client retries up to five times with increasing delays and keeps edits in memory. When it reconnects it sends those edits with the same Yjs replica. Use /quit to stop the retries.
