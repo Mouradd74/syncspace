@@ -1,25 +1,33 @@
 # SyncSpace
 
-A collaborative text editor in progress. The first experiment asks what happens when two people add different items to the same agenda while disconnected.
+SyncSpace is a collaborative plain-text editor in progress. Two clients can edit the same document independently and merge their changes when they connect again.
 
-## Try it
+## Setup
 
-With Node.js 24.14 or later, run:
+Use Node.js 24.14 or later.
 
 ```sh
 npm ci
-npm test
 npm run check
+npm test
 ```
 
-The [test](tests/document.test.ts) starts two in-memory editors from a common document. Both append at the same position. They exchange changes, and one update arrives twice. The test passes when both editors agree and each item appears exactly once.
+Run the local WebSocket server with `npm start`. It listens at `ws://127.0.0.1:8080`. The [integration test](tests/sync.test.ts) is a runnable demo with two Node clients. It starts a server on an available port, sends a live edit, disconnects one client, and checks that both clients agree after reconnecting.
+
+```sh
+node --import tsx --test tests/sync.test.ts
+```
 
 ## How it works
 
-Each [replica](src/document.ts) owns a Yjs document. A state vector describes the edits it has already seen. Its peer uses that vector to encode the missing changes. Yjs handles merging and duplicate delivery.
+- [DocumentReplica](src/document.ts) wraps Yjs text. State vectors let peers encode just the changes another replica is missing. Local-edit listeners let a transport forward changes without echoing received updates.
+- The [WebSocket transport](src/sync.ts) keeps one replica on the server and sends binary Yjs updates to connected peers. On connection, the client and server exchange their full encoded state. This keeps the first protocol simple and lets an existing client upload edits made while offline. The caller reconnects using the same replica.
+- The [replica tests](tests/document.test.ts) check offline convergence, duplicate delivery and listener cleanup. The network test verifies the reconnect path over real sockets.
 
-This first milestone runs entirely in one process. Closing the process discards the document.
+## Current limits
+
+The local server supports one document and keeps it in memory. Restarting the server clears its copy. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins for this Node-client milestone. Access is open to local processes.
 
 ## Next milestone
 
-Connect two separate clients over WebSockets and run the same convergence scenario after a disconnect. A browser editor, presence and durable storage are later milestones.
+Add a browser editor and connection status. Presence, durable storage and automatic reconnection are later milestones.
