@@ -23,3 +23,24 @@ test("offline edits at the same position converge even after duplicate delivery"
   // Concurrent insert ordering is decided by Yjs, not by arrival order.
   assert.match(merged, /^Agenda\n(?:Design\nTesting|Testing\nDesign)\n$/);
 });
+
+test("only local edits notify the transport, and listeners can unsubscribe", () => {
+  const editor = new DocumentReplica();
+  const peer = new DocumentReplica();
+  const sent: Uint8Array[] = [];
+  const unsubscribe = editor.onLocalUpdate((update) => sent.push(update));
+
+  peer.text.insert(0, "hello");
+  editor.receive(peer.changesSince());
+  assert.equal(editor.text.toString(), "hello");
+  assert.equal(sent.length, 0);
+
+  editor.text.insert(5, " world");
+  assert.equal(sent.length, 1);
+  peer.receive(sent[0]!);
+  assert.equal(peer.text.toString(), "hello world");
+
+  unsubscribe();
+  editor.text.insert(11, "!");
+  assert.equal(sent.length, 1);
+});
