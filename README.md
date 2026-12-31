@@ -28,7 +28,7 @@ node --import tsx --test tests/sync.test.ts
 
 Clients sharing an address such as `ws://127.0.0.1:8080/rooms/notes` share a document. Room names use 1–40 lowercase ASCII letters, digits or hyphens. The root address still opens the original default document.
 
-The server holds up to 32 active rooms per process. By default, restarting clears them. To save each room locally, dedicate a directory to a single SyncSpace server.
+The server holds up to 32 rooms per process. With file storage enabled it frees a room slot when the last client leaves and reloads the saved snapshot on the next connection. In-memory rooms are retained until the server restarts. To save each room locally, dedicate a directory to a single SyncSpace server.
 
 ```sh
 SYNCSPACE_DATA_DIR=var/rooms npm start

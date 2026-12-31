@@ -165,3 +165,32 @@ test("drops a socket that stops acknowledging server heartbeats", async (t) => {
   await waitFor(() => socket.readyState === WebSocket.CLOSED);
   await waitFor(() => server.clients.size === 0);
 });
+
+test("closed persistent rooms release their slots", async (t) => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { RoomStorage } = await import("../src/storage.js");
+  const directory = await mkdtemp(join(tmpdir(), "syncspace-"));
+  const server = serveDocument(0, new RoomStorage(directory));
+  t.after(async () => {
+    for (const socket of server.clients) socket.terminate();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await rm(directory, { recursive: true, force: true });
+  });
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+
+  for (let index = 0; index < 33; index++) {
+    const url = "ws://127.0.0.1:" + address.port + "/rooms/room-" + index;
+    const socket = new WebSocket(url);
+    await Promise.race([
+      once(socket, "message"),
+      once(socket, "close").then(() => assert.fail("Room was rejected")),
+    ]);
+    const closed = once(socket, "close");
+    socket.close();
+    await closed;
+  }
+});

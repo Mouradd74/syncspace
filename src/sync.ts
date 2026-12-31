@@ -88,7 +88,10 @@ export function serveDocument(
     const activeRoom = room;
     const { peers } = activeRoom;
     peers.add(socket);
-    socket.once("close", () => peers.delete(socket));
+    socket.once("close", () => {
+      peers.delete(socket);
+      if (storage && peers.size === 0) rooms.delete(name);
+    });
     receiveUpdates(socket, (update) => {
       if (storage) {
         const next = new DocumentReplica();
