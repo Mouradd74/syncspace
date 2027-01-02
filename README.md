@@ -34,7 +34,7 @@ The server holds up to 32 rooms per process. With file storage enabled it frees 
 SYNCSPACE_DATA_DIR=var/rooms npm start
 ```
 
-A saved update is written to a temporary file and then renamed over the room snapshot before broadcasting. Reopening the same room after a graceful restart restores its text. This storage mode is intended for small, local documents. It writes the full encoded document per update and does not provide power-loss durability. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins for this Node-client milestone. Access is open to local processes.
+A saved update is written to a temporary file and then renamed over the room snapshot before broadcasting. Reopening the same room after a graceful restart restores its text. This storage mode is intended for small, local documents. It writes the full encoded document per update and does not provide power-loss durability. Each binary message is limited to 1 MiB, so full-state exchange is intended for small documents. The server rejects browser origins and room names outside the lowercase ASCII format for this Node-client milestone. Access is open to local processes. These boundaries are covered by the network test suite so the future browser milestone has an explicit protocol change to make.
 
 ## Next milestone
 

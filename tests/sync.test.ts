@@ -194,3 +194,17 @@ test("closed persistent rooms release their slots", async (t) => {
     await closed;
   }
 });
+
+test("rejects browser origins and invalid room names", async (t) => {
+  const url = await testServer(t);
+
+  const browser = new WebSocket(url, {
+    headers: { Origin: "https://example.test" },
+  });
+  await once(browser, "error");
+  assert.equal(browser.readyState, WebSocket.CLOSED);
+
+  const invalidRoom = new WebSocket(url + "/rooms/Not_A_Room");
+  await once(invalidRoom, "error");
+  assert.equal(invalidRoom.readyState, WebSocket.CLOSED);
+});
